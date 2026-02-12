@@ -43,6 +43,9 @@ async_session_maker = async_sessionmaker(
 
 async def init_db():
     """Initialize database tables."""
+    # Import all models so that Base.metadata registers all tables
+    # Must be inside function to avoid circular import (models import Base from this module)
+    import src.models  # noqa: F401
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
