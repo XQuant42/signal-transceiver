@@ -290,32 +290,19 @@ class RemoteDemoScenario:
         self.strategy_id = "strategy_s_remote"
         self.subscription_id: Optional[int] = None
 
-        # 使用初始化数据库时创建的用户
-        # 管理员凭据
-        self.admin_credentials = {
-            "username": "admin",
-            "password": "admin123"
-        }
-
-        # 用户A - 使用 trader1 作为数据提供者
-        self.user_a_credentials = {
-            "username": "trader1",
-            "password": "trader123"
-        }
-
-        # 用户B - 使用 subscriber1 作为数据订阅者
-        self.user_b_credentials = {
-            "username": "subscriber1",
-            "password": "subscriber123"
-        }
+        # 用户凭据将从 init_credentials.txt 加载
+        self.admin_credentials = {"username": "admin", "password": ""}
+        self.user_a_credentials = {"username": "trader1", "password": ""}
+        self.user_b_credentials = {"username": "subscriber1", "password": ""}
 
     def _load_client_credentials(self):
-        """从凭据文件加载 client_key 和 client_secret"""
+        """从凭据文件加载密码、client_key 和 client_secret"""
         creds_file = os.path.join(os.path.dirname(__file__), "init_credentials.txt")
         credentials = {}
 
         if not os.path.exists(creds_file):
             print(f"   ⚠️ 凭据文件不存在: {creds_file}")
+            print(f"   ℹ️ 请先运行 python src/init_db.py 初始化数据库")
             return credentials
 
         try:
@@ -327,9 +314,11 @@ class RemoteDemoScenario:
             for line in content.split('\n'):
                 stripped = line.strip()
                 # Check for username line (ends with colon, not indented)
-                if stripped.endswith(':') and not line.startswith(' ') and not stripped.startswith('Client'):
+                if stripped.endswith(':') and not line.startswith(' ') and not stripped.startswith('Client') and not stripped.startswith('密码'):
                     current_user = stripped[:-1]
                     credentials[current_user] = {}
+                elif current_user and stripped.startswith('密码:'):
+                    credentials[current_user]['password'] = stripped.split(':', 1)[1].strip()
                 elif current_user and 'Client Key:' in stripped:
                     credentials[current_user]['client_key'] = stripped.split(':', 1)[1].strip()
                 elif current_user and 'Client Secret:' in stripped:
@@ -361,8 +350,24 @@ class RemoteDemoScenario:
         print("👤 设置用户账号")
         print("=" * 60)
 
-        # 加载 client 凭据
+        # 加载凭据（密码 + client key/secret）
         credentials = self._load_client_credentials()
+        if not credentials:
+            print("   ❌ 无法加载凭据，请确保已运行 python src/init_db.py 初始化数据库")
+            return False
+
+        # 从凭据文件填充密码
+        for cred_ref, username in [
+            (self.admin_credentials, "admin"),
+            (self.user_a_credentials, "trader1"),
+            (self.user_b_credentials, "subscriber1"),
+        ]:
+            user_creds = credentials.get(username, {})
+            if user_creds.get("password"):
+                cred_ref["password"] = user_creds["password"]
+            else:
+                print(f"   ❌ 凭据文件中缺少 {username} 的密码")
+                return False
 
         # ========== 管理员登录 ==========
         print("\n📦 登录管理员账号（用于创建策略）...")
