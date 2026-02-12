@@ -36,7 +36,7 @@ async def register(
         phone=request.phone
     )
 
-    user, api_key = await auth_service.register_user(user_data)
+    user, api_key, client_key, client_secret = await auth_service.register_user(user_data)
 
     return ResponseBase(
         success=True,
@@ -44,7 +44,9 @@ async def register(
         data={
             "user": UserResponse.model_validate(user).model_dump(),
             "api_key": api_key,
-            "note": "Save this API key securely. It won't be shown again."
+            "client_key": client_key,
+            "client_secret": client_secret,
+            "note": "Save these credentials securely. They won't be shown again."
         }
     )
 

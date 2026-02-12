@@ -23,12 +23,12 @@ class AuthService:
     def __init__(self, db: AsyncSession):
         self.db = db
 
-    async def register_user(self, user_data: UserCreate) -> Tuple[User, str]:
+    async def register_user(self, user_data: UserCreate) -> Tuple[User, str, str, str]:
         """
         Register a new user.
 
         Returns:
-            Tuple of (User, api_key)
+            Tuple of (User, api_key, client_key, client_secret)
         """
         # Check if username exists
         existing = await self.db.execute(
@@ -69,7 +69,7 @@ class AuthService:
         await self.db.commit()
         await self.db.refresh(user)
 
-        return user, api_key
+        return user, api_key, client_key, client_secret
 
     async def authenticate_user(self, username: str, password: str) -> User:
         """Authenticate user with username and password."""

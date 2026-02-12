@@ -178,7 +178,7 @@ async def create_user(username: str, email: str, password: str, admin: bool):
         )
 
         try:
-            user, api_key = await service.register_user(user_data)
+            user, api_key, client_key, client_secret = await service.register_user(user_data)
 
             if admin:
                 user.is_admin = True
@@ -189,7 +189,9 @@ async def create_user(username: str, email: str, password: str, admin: bool):
                 f"用户名: {user.username}\n"
                 f"邮箱: {user.email}\n"
                 f"管理员: {'是' if user.is_admin else '否'}\n\n"
-                f"[bold yellow]API Key (仅显示一次):[/]\n{api_key}",
+                f"[bold yellow]API Key (仅显示一次):[/]\n{api_key}\n\n"
+                f"[bold yellow]Client Key:[/]\n{client_key}\n\n"
+                f"[bold yellow]Client Secret (仅显示一次):[/]\n{client_secret}",
                 title="新用户"
             ))
         except Exception as e:
@@ -228,6 +230,40 @@ async def list_users(limit: int):
             )
 
         console.print(table)
+
+
+@user.command("reset-credentials")
+@click.option("--username", prompt=True, help="用户名")
+@async_cmd
+async def reset_credentials(username: str):
+    """重新生成用户的 client credentials"""
+    from src.config.database import async_session_maker
+    from src.models.user import User
+    from src.core.security import generate_client_credentials
+    from sqlalchemy import select
+
+    async with async_session_maker() as session:
+        result = await session.execute(
+            select(User).where(User.username == username)
+        )
+        user = result.scalar_one_or_none()
+
+        if not user:
+            console.print(f"[bold red]用户 '{username}' 不存在[/]")
+            return
+
+        client_key, client_secret, hashed_secret = generate_client_credentials()
+        user.client_key = client_key
+        user.client_secret = hashed_secret
+        await session.commit()
+
+        console.print(Panel(
+            f"[bold green]凭证已重新生成![/]\n\n"
+            f"用户名: {user.username}\n\n"
+            f"[bold yellow]Client Key:[/]\n{client_key}\n\n"
+            f"[bold yellow]Client Secret (仅显示一次):[/]\n{client_secret}",
+            title="Client Credentials"
+        ))
 
 
 # ============ Client Commands ============
