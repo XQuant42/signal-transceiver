@@ -275,6 +275,7 @@ python -m src.cli user list
 python -m src.cli user delete <user_id>
 
 # 配置验证
+cd tests
 python validate_config.py  # 验证.env配置
 ```
 
