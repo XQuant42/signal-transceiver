@@ -7,6 +7,8 @@ import asyncio
 import sys
 import os
 import io
+import secrets
+import string
 from datetime import datetime, timezone, timedelta
 
 # 设置控制台输出编码为 UTF-8
@@ -30,6 +32,19 @@ from src.models.data import Data
 from src.models.subscription import Subscription
 from src.models.permission import Permission, Role, UserPermission
 from src.models.log import Log
+
+
+def generate_random_password(length: int = 16) -> str:
+    """生成随机密码，包含大小写字母、数字和特殊字符"""
+    alphabet = string.ascii_letters + string.digits + "!@#$%&*"
+    while True:
+        password = ''.join(secrets.choice(alphabet) for _ in range(length))
+        # 确保至少包含一个大写、一个小写、一个数字、一个特殊字符
+        if (any(c.isupper() for c in password)
+                and any(c.islower() for c in password)
+                and any(c.isdigit() for c in password)
+                and any(c in "!@#$%&*" for c in password)):
+            return password
 
 
 async def init_database():
@@ -58,12 +73,13 @@ async def init_database():
             users = []
 
             # 管理员用户
+            admin_password = generate_random_password()
             admin_api_key, admin_hashed_key = generate_api_key()
             admin_ck, admin_cs, admin_hashed_cs = generate_client_credentials()
             admin = User(
                 username="admin",
                 email="admin@example.com",
-                hashed_password=get_password_hash("admin123"),
+                hashed_password=get_password_hash(admin_password),
                 api_key=admin_hashed_key,
                 client_key=admin_ck,
                 client_secret=admin_hashed_cs,
@@ -79,12 +95,13 @@ async def init_database():
             users.append(admin)
 
             # 普通用户1 - 交易员
+            user1_password = generate_random_password()
             user1_api_key, user1_hashed_key = generate_api_key()
             user1_ck, user1_cs, user1_hashed_cs = generate_client_credentials()
             user1 = User(
                 username="trader1",
                 email="trader1@example.com",
-                hashed_password=get_password_hash("trader123"),
+                hashed_password=get_password_hash(user1_password),
                 api_key=user1_hashed_key,
                 client_key=user1_ck,
                 client_secret=user1_hashed_cs,
@@ -101,12 +118,13 @@ async def init_database():
             users.append(user1)
 
             # 普通用户2 - 分析师
+            user2_password = generate_random_password()
             user2_api_key, user2_hashed_key = generate_api_key()
             user2_ck, user2_cs, user2_hashed_cs = generate_client_credentials()
             user2 = User(
                 username="analyst1",
                 email="analyst1@example.com",
-                hashed_password=get_password_hash("analyst123"),
+                hashed_password=get_password_hash(user2_password),
                 api_key=user2_hashed_key,
                 client_key=user2_ck,
                 client_secret=user2_hashed_cs,
@@ -122,12 +140,13 @@ async def init_database():
             users.append(user2)
 
             # 普通用户3 - 订阅者
+            user3_password = generate_random_password()
             user3_api_key, user3_hashed_key = generate_api_key()
             user3_ck, user3_cs, user3_hashed_cs = generate_client_credentials()
             user3 = User(
                 username="subscriber1",
                 email="subscriber1@example.com",
-                hashed_password=get_password_hash("subscriber123"),
+                hashed_password=get_password_hash(user3_password),
                 api_key=user3_hashed_key,
                 client_key=user3_ck,
                 client_secret=user3_hashed_cs,
@@ -143,12 +162,13 @@ async def init_database():
             users.append(user3)
 
             # 禁用用户
+            user4_password = generate_random_password()
             user4_api_key, user4_hashed_key = generate_api_key()
             user4_ck, user4_cs, user4_hashed_cs = generate_client_credentials()
             user4 = User(
                 username="disabled_user",
                 email="disabled@example.com",
-                hashed_password=get_password_hash("disabled123"),
+                hashed_password=get_password_hash(user4_password),
                 api_key=user4_hashed_key,
                 client_key=user4_ck,
                 client_secret=user4_hashed_cs,
@@ -688,11 +708,11 @@ async def init_database():
             print(f"""
 用户名          | 密码         | 角色      | API Key (首次显示)
 ----------------|--------------|-----------|-------------------
-admin           | admin123     | 管理员    | {admin_api_key[:30]}...
-trader1         | trader123    | 交易员    | {user1_api_key[:30]}...
-analyst1        | analyst123   | 分析师    | {user2_api_key[:30]}...
-subscriber1     | subscriber123| 订阅者    | {user3_api_key[:30]}...
-disabled_user   | disabled123  | 已禁用    | {user4_api_key[:30]}...
+admin           | {admin_password}| 管理员    | {admin_api_key[:30]}...
+trader1         | {user1_password}| 交易员    | {user1_api_key[:30]}...
+analyst1        | {user2_password}| 分析师    | {user2_api_key[:30]}...
+subscriber1     | {user3_password}| 订阅者    | {user3_api_key[:30]}...
+disabled_user   | {user4_password}| 已禁用    | {user4_api_key[:30]}...
 """)
 
             # 保存凭证到文件
@@ -703,11 +723,11 @@ disabled_user   | disabled123  | 已禁用    | {user4_api_key[:30]}...
                 f.write(f"生成时间: {datetime.now(timezone.utc).isoformat()}\n\n")
                 f.write("用户凭证:\n")
                 f.write("-" * 80 + "\n")
-                f.write(f"admin:\n  密码: admin123\n  API Key: {admin_api_key}\n  Client Key: {admin_ck}\n  Client Secret: {admin_cs}\n\n")
-                f.write(f"trader1:\n  密码: trader123\n  API Key: {user1_api_key}\n  Client Key: {user1_ck}\n  Client Secret: {user1_cs}\n\n")
-                f.write(f"analyst1:\n  密码: analyst123\n  API Key: {user2_api_key}\n  Client Key: {user2_ck}\n  Client Secret: {user2_cs}\n\n")
-                f.write(f"subscriber1:\n  密码: subscriber123\n  API Key: {user3_api_key}\n  Client Key: {user3_ck}\n  Client Secret: {user3_cs}\n\n")
-                f.write(f"disabled_user:\n  密码: disabled123\n  API Key: {user4_api_key}\n  Client Key: {user4_ck}\n  Client Secret: {user4_cs}\n\n")
+                f.write(f"admin:\n  密码: {admin_password}\n  API Key: {admin_api_key}\n  Client Key: {admin_ck}\n  Client Secret: {admin_cs}\n\n")
+                f.write(f"trader1:\n  密码: {user1_password}\n  API Key: {user1_api_key}\n  Client Key: {user1_ck}\n  Client Secret: {user1_cs}\n\n")
+                f.write(f"analyst1:\n  密码: {user2_password}\n  API Key: {user2_api_key}\n  Client Key: {user2_ck}\n  Client Secret: {user2_cs}\n\n")
+                f.write(f"subscriber1:\n  密码: {user3_password}\n  API Key: {user3_api_key}\n  Client Key: {user3_ck}\n  Client Secret: {user3_cs}\n\n")
+                f.write(f"disabled_user:\n  密码: {user4_password}\n  API Key: {user4_api_key}\n  Client Key: {user4_ck}\n  Client Secret: {user4_cs}\n\n")
                 f.write("\n⚠️ 警告: 请妥善保管此文件，并在生产环境中删除！\n")
 
             print(f"\n💾 凭证已保存到: {creds_file}")
@@ -722,7 +742,7 @@ disabled_user   | disabled123  | 已禁用    | {user4_api_key[:30]}...
 ✅ 访问管理后台:
    http://localhost:8000/admin/login
    用户名: admin
-   密码: admin123
+   密码: (见 init_credentials.txt)
 
 ✅ API 文档:
    http://localhost:8000/docs
